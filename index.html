@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="secret-ballot — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f5f3ee">
+  <meta name="description" content="Secret Ballot — pass-and-vote anonymous voting on one device. No server, no sign-in, blind tally until reveal, works offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="secret-ballot">
-  <meta property="og:description" content="secret-ballot — a simple offline counter for phones, tablets and desktops.">
-  <title>secret-ballot</title>
+  <meta property="og:title" content="Secret Ballot">
+  <meta property="og:description" content="Pass-and-vote anonymous voting on one device. Zero server, blind ballot box, clean result card.">
+  <title>Secret Ballot</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -24,25 +24,181 @@
   <!-- /web:head -->
 </head>
 <body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorNotice">Something went wrong.</span>
+    <button id="errorReset" type="button" data-text="errorReset">Reset and reload</button>
+  </div>
+
   <main>
-    <header>
-      <strong dir="ltr">secret-ballot</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand-meta">
+        <strong id="appTitle" data-text="appTitle">Secret Ballot</strong>
+        <small id="version" dir="ltr"></small>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <!-- View 1: Setup -->
+    <section id="viewSetup" class="card-panel" aria-labelledby="setupHeading">
+      <h1 id="setupHeading" class="sr-only" data-text="setupHeading">Create a secret ballot</h1>
+
+      <div class="field-group">
+        <label for="pollTitle" data-text="topicLabel">Topic (optional)</label>
+        <input id="pollTitle" type="text" maxlength="120" autocomplete="off" placeholder="e.g., Where should we eat tonight?">
+      </div>
+
+      <div class="field-group">
+        <span class="field-label" data-text="modeLabel">Ballot type</span>
+        <div class="segmented" role="radiogroup" aria-label="Ballot type">
+          <button id="modeSingle" type="button" class="seg-btn is-active" role="radio" aria-checked="true" data-text="modeSingle">Single choice</button>
+          <button id="modeMulti" type="button" class="seg-btn" role="radio" aria-checked="false" data-text="modeMulti">Multiple choice</button>
+          <button id="modeYn" type="button" class="seg-btn" role="radio" aria-checked="false" data-text="modeYn">Yes / No / Abstain</button>
+        </div>
+      </div>
+
+      <div id="maxSelectRow" class="inline-setting" hidden>
+        <span class="field-label" data-text="maxSelectLabel">Max choices per ballot</span>
+        <div class="stepper">
+          <button id="maxSelectUnlimited" type="button" class="chip-btn is-active" data-text="unlimited">No limit</button>
+          <button id="maxSelectMinus" type="button" class="step-btn" aria-label="Decrease">−</button>
+          <span id="maxSelectValue" class="step-value" dir="ltr">2</span>
+          <button id="maxSelectPlus" type="button" class="step-btn" aria-label="Increase">+</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-header">
+          <span class="field-label" data-text="optionsLabel">Options</span>
+          <button id="loadExample" type="button" class="text-btn" data-text="loadExample">Load example</button>
+        </div>
+        <div id="optionsList" class="options-list"></div>
+        <button id="addOption" type="button" class="ghost-btn" data-text="addOption">+ Add option</button>
+      </div>
+
+      <div class="inline-setting">
+        <span class="field-label" data-text="expectedLabel">Expected voters (optional)</span>
+        <div class="stepper">
+          <button id="expectedUnlimited" type="button" class="chip-btn is-active" data-text="unlimited">No limit</button>
+          <button id="expectedMinus" type="button" class="step-btn" aria-label="Decrease">−</button>
+          <span id="expectedValue" class="step-value" dir="ltr">—</span>
+          <button id="expectedPlus" type="button" class="step-btn" aria-label="Increase">+</button>
+        </div>
+      </div>
+
+      <p id="setupError" class="inline-error" role="alert" hidden></p>
+
+      <div class="primary-stack">
+        <button id="startVote" type="button" class="primary-btn" data-text="startVote">Start secret ballot</button>
+        <button id="copySetupLink" type="button" class="subtle-link-btn" data-text="copySetupLink">Copy topic link</button>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <!-- View 2: Anonymous Voting -->
+    <section id="viewVote" class="card-panel" hidden aria-labelledby="voteTopic">
+      <div class="status-bar">
+        <span id="voteProgress" class="progress-pill" dir="auto"></span>
+        <button id="endFromVote" type="button" class="danger-text-btn" data-text="endAndReveal">End &amp; reveal</button>
+      </div>
+
+      <div class="ballot-head">
+        <h1 id="voteTopic" class="topic-title"></h1>
+        <p id="voteRuleHint" class="rule-hint"></p>
+      </div>
+
+      <div id="ballotOptions" class="ballot-options" role="group"></div>
+
+      <div class="primary-stack">
+        <button id="castBallot" type="button" class="primary-btn" disabled data-text="castBallot">Cast anonymous ballot</button>
+      </div>
+    </section>
+
+    <!-- View 3: Privacy Handoff Shield -->
+    <section id="viewHandoff" class="card-panel handoff-panel" hidden aria-labelledby="handoffTitle">
+      <div class="ballot-icon-wrap" aria-hidden="true">
+        <svg class="ballot-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="10" y="28" width="44" height="26" rx="4"/>
+          <path d="M8 28h48"/>
+          <path d="M22 33h20"/>
+          <path d="M24 33V12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v21"/>
+          <path d="M28 18h8"/>
+          <path d="M28 23h5"/>
+        </svg>
+      </div>
+      <h1 id="handoffTitle" class="handoff-title" data-text="ballotRecorded">Ballot recorded anonymously</h1>
+      <p id="handoffCount" class="handoff-count" dir="auto"></p>
+      <p id="handoffHint" class="handoff-hint" data-text="passDeviceHint">Pass the device to the next voter.</p>
+
+      <div class="primary-stack handoff-actions">
+        <button id="nextVoter" type="button" class="primary-btn" data-text="nextVoter">Next voter</button>
+        <button id="revealNow" type="button" class="secondary-btn" data-text="revealResults">Reveal results</button>
+      </div>
+    </section>
+
+    <!-- View 4: Results -->
+    <section id="viewResults" class="card-panel" hidden aria-labelledby="resultsTopic">
+      <div class="status-bar">
+        <span class="eyebrow" data-text="resultsHeading">Final tally</span>
+        <span id="resultsTotal" class="progress-pill" dir="auto"></span>
+      </div>
+
+      <h1 id="resultsTopic" class="topic-title"></h1>
+      <p id="resultsMeta" class="rule-hint"></p>
+
+      <div id="resultsList" class="results-list"></div>
+
+      <div class="share-row">
+        <button id="shareCard" type="button" class="primary-btn" data-text="shareCard">Share result card</button>
+        <button id="copySummary" type="button" class="secondary-btn" data-text="copySummary">Copy text</button>
+      </div>
+
+      <div class="result-footer-actions">
+        <button id="revoteSame" type="button" class="ghost-btn" data-text="revoteSame">Vote again with same topic</button>
+        <button id="newPoll" type="button" class="danger-text-btn" data-text="newPoll">Start a new ballot</button>
+      </div>
+    </section>
   </main>
-  <dialog aria-labelledby="guide">
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Confirmation Dialog -->
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmBody"></p>
+    <div class="confirm-actions">
+      <button id="confirmCancel" type="button" class="ghost-btn" data-text="cancel">Cancel</button>
+      <button id="confirmOk" type="button" class="primary-btn" data-text="confirm">Confirm</button>
+    </div>
+  </dialog>
+
+  <!-- Help & Preferences Dialog -->
+  <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+
+    <div class="pref-box">
+      <h3 data-text="preferencesTitle">Preferences</h3>
+      <label class="toggle-row" for="prefShuffle">
+        <input id="prefShuffle" type="checkbox">
+        <span data-text="prefShuffle">Shuffle option order for each voter</span>
+      </label>
+      <label class="toggle-row" for="prefHaptics">
+        <input id="prefHaptics" type="checkbox">
+        <span data-text="prefHaptics">Subtle vibration when casting a ballot</span>
+      </label>
+    </div>
+
+    <div class="guide-sections">
+      <p id="guideStep1"></p>
+      <p id="guideStep2"></p>
+      <p id="guideStep3"></p>
+      <p id="guidePrivacy"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +224,7 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=secret-ballot&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View other apps by TaiOne ↗</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>

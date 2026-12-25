@@ -1,8 +1,9 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Preserve any active ballot or revealed results when checking for updates.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof isBallotIdle === 'function') return isBallotIdle();
+  return typeof count === 'number' ? count === 0 : true;
 }
 
 const installedMode = navigator.standalone === true ||
@@ -49,7 +50,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       else {
         report('updated');
         // Only reload while the person who requested the update is still here.
-        if (document.visibilityState === 'visible' && document.querySelector('dialog').open &&
+        const helpEl = document.getElementById('helpDialog') || document.querySelector('dialog');
+        if (document.visibilityState === 'visible' && helpEl && helpEl.open &&
             canApplyUpdate()) location.reload();
       }
     } catch {

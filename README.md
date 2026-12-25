@@ -1,45 +1,42 @@
-# secret-ballot
+# Secret Ballot
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+Live app: https://peterkuo.github.io/secret-ballot/
 
-## Page views
+More apps: https://peterkuo.github.io/webApps/
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/secret-ballot/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+**Secret Ballot** is a zero-server, pass-and-vote anonymous voting web app for phones, tablets, and desktops.
 
-## Updates and offline use
+## Features
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+- **Pass & Vote on one device**: Create a topic, pass the device around, and cast votes behind an automatic privacy handoff shield.
+- **Blind tally until reveal**: Live counts and percentages are never shown while voting is in progress, preventing bandwagon bias.
+- **True local anonymity**: Only aggregate option totals are stored on the device—never voter order, timestamps, accounts, or individual ballots. Nothing is uploaded.
+- **Three ballot modes**: Single choice, Multiple choice (unlimited or capped), and one-tap Yes / No / Abstain.
+- **Clean result card**: Reveal the final tally all at once and share or save a ballot-paper PNG result card or copy a plain-text summary.
+- **18 languages & offline-ready**: Works offline as an installed web app or as a standalone HTML file (`Ctrl+S` / `⌘S`).
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+## Install to Home Screen
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+- **iPhone / iPad (Safari)**: Open the live URL, tap **Share** → **Add to Home Screen** → **Add**.
+- **Android (Chrome)**: Open the live URL, tap **⋮** → **Install** or **Add to Home screen**, then confirm.
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
+## Privacy & Updates
 
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
-
-## Version history
-
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+- Ballot topics, counts, and preferences stay strictly in local browser storage.
+- Public GitHub Pages visits send one anonymous page-view ping to GoatCounter without URL parameters, fragments, or user input. Offline and local usage sends nothing.
+- Browser tabs check for updates automatically; installed Home Screen apps update manually from **?** → **Check for updates and install**; downloaded offline HTML files stay fixed at their version.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
-
 ```sh
-node tools/prepare-preview.mjs
+node tools/icons.mjs
+node tools/offline.mjs
 node --test tools/verify.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
+## License
 
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
+MIT License — © 2026 TaiOne.
 
-## Author and license
-
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
-
-[MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
+*I write under the pen name TaiOne, which sounds like Taiwan.*

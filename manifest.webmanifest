@@ -1,12 +1,12 @@
 {
-  "name": "secret-ballot",
-  "short_name": "secret-ballot",
+  "name": "Secret Ballot",
+  "short_name": "Secret Ballot",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f5f3ee",
+  "theme_color": "#f5f3ee",
   "icons": [
     {
       "src": "./icons/app-192.png",
