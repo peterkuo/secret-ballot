@@ -23,7 +23,15 @@
 - 由最新版 `webapp-kit` 範本建立，含 `.webapp-kit` 基準與 `docs/WEBAPP-RULES.md`。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- 待發布流程同步並回填。
+- 本機 Git 已提交於 `main`（`fe686df`），全數自動化測試通過。
+- GitHub 建倉受跨專案共用 `createRepository` 次級速率限制冷卻中（`gh-throttle` 顯示冷卻至 `2026-12-25 18:34:42 +08:00`），冷卻解除後執行下方指令即可一次完成建倉、推送、啟用 Pages 與投遞公開目錄佇列：
+  ```powershell
+  Set-Location C:\projects\webApp\secret-ballot
+  gh repo create peterkuo/secret-ballot --public --source=. --remote=origin --push --description "Pass-and-vote anonymous voting web app on one device. Zero server, blind tally until reveal, offline-ready." --homepage "https://peterkuo.github.io/secret-ballot/"
+  gh api -X POST repos/peterkuo/secret-ballot/pages -f "source[branch]=main" -f "source[path]=/"
+  Set-Location C:\projects\webApp\webapp-kit
+  node tools/publish-app.mjs secret-ballot --sync --queue
+  ```
 
 ## 本機預覽、測試、建置及發布指令
 ```powershell
