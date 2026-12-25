@@ -62,3 +62,9 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - 本機一機傳投僅防範一般現場從眾與誤看，無法防範發起人蓄意偷看或僅 1～2 人投票時的自然可推知性。
 - 下一步：待使用者實機試玩回饋後微調手感，並於轉正前執行 5 角色黑盒假人驗貨（Persona QA）。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/secret-ballot](https://github.com/peterkuo/secret-ballot)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/secret-ballot/](https://peterkuo.github.io/secret-ballot/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `b5cc776ca2bd0c6865e46bad9680f330a99af1f4`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
