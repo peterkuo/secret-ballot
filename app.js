@@ -54,9 +54,10 @@
   }
 
   let state = loadState();
-  // Ephemeral in-memory selection & display order for the current voter only (never saved to storage)
+  // Ephemeral in-memory selection, display order & backup for custom options when toggling Yes/No/Abstain
   let currentSelection = new Set();
   let currentOrder = [];
+  let customOptionsBackup = null;
 
   function loadState() {
     try {
@@ -132,7 +133,20 @@
     clearTimeout(toastTimer);
     node.textContent = text;
     node.hidden = false;
-    toastTimer = setTimeout(() => { node.hidden = true; }, 1800);
+    try {
+      if (typeof node.showPopover === 'function') {
+        if (node.matches(':popover-open')) node.hidePopover();
+        node.showPopover();
+      }
+    } catch {}
+    toastTimer = setTimeout(() => {
+      try {
+        if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+          node.hidePopover();
+        }
+      } catch {}
+      node.hidden = true;
+    }, 1800);
   }
 
   function renderVersion() {
@@ -183,10 +197,13 @@
       const params = new URLSearchParams({ app: 'secret-ballot', v: ver, lang: currentLang });
       fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
     }
+    if (state.phase === 'setup' && state.mode === 'yn') {
+      state.options = [t('ynYes'), t('ynNo'), t('ynAbstain')];
+    }
     renderAll();
   }
 
-  // Optional URL hash prefill (topic & options only, never votes)
+  // Optional URL hash prefill (topic & options only, never votes or existing drafts)
   function applyHashPrefill() {
     if (!location.hash || location.hash.length < 2) return;
     try {
@@ -195,11 +212,14 @@
       const mode = params.get('mode');
       const optsRaw = params.get('opts');
       if (!title && !optsRaw && !mode) return;
-      if (state.phase !== 'setup' && state.totalBallots > 0) return;
+      const hasDraft = state.title.trim() !== '' || state.options.some(o => o.trim() !== '');
+      if (state.phase !== 'setup' || state.totalBallots > 0 || hasDraft) return;
       const next = defaultState();
       if (title) next.title = title.slice(0, 120);
       if (['single', 'multi', 'yn'].includes(mode)) next.mode = mode;
-      if (optsRaw) {
+      if (next.mode === 'yn') {
+        next.options = [t('ynYes'), t('ynNo'), t('ynAbstain')];
+      } else if (optsRaw) {
         const list = optsRaw.split('|').map(s => s.trim().slice(0, 80)).filter(Boolean).slice(0, MAX_OPTIONS);
         if (list.length >= 2) next.options = list;
       }
@@ -247,11 +267,17 @@
 
     el('expectedUnlimited').classList.toggle('is-active', state.expected === 0);
     el('expectedValue').textContent = state.expected === 0 ? '—' : String(state.expected);
+    const expectedSummary = el('expectedSummaryValue');
+    if (expectedSummary) {
+      expectedSummary.textContent = state.expected === 0 ? t('unlimited') : String(state.expected);
+    }
 
+    const isYn = state.mode === 'yn';
     const listEl = el('optionsList');
     const activeIndex = listEl.contains(document.activeElement)
       ? Number(document.activeElement.dataset.optIndex)
       : -1;
+    listEl.classList.toggle('is-readonly', isYn);
     listEl.textContent = '';
 
     state.options.forEach((optText, idx) => {
@@ -263,35 +289,43 @@
       input.maxLength = 80;
       input.autocomplete = 'off';
       input.value = optText;
+      input.readOnly = isYn;
       input.dataset.optIndex = String(idx);
       input.placeholder = t('optionPlaceholder', { n: idx + 1 });
       input.setAttribute('aria-label', t('optionPlaceholder', { n: idx + 1 }));
       input.oninput = e => {
+        if (state.mode === 'yn') return;
         state.options[idx] = e.target.value;
         el('setupError').hidden = true;
         saveState();
       };
 
-      const rm = document.createElement('button');
-      rm.type = 'button';
-      rm.className = 'remove-opt-btn';
-      rm.textContent = '×';
-      rm.disabled = state.options.length <= 2;
-      rm.setAttribute('aria-label', t('removeOption'));
-      rm.onclick = () => {
-        if (state.options.length <= 2) return;
-        state.options.splice(idx, 1);
-        if (state.maxSelect > state.options.length) state.maxSelect = state.options.length;
-        saveState();
-        renderSetup();
-      };
+      row.append(input);
 
-      row.append(input, rm);
+      if (!isYn) {
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'remove-opt-btn';
+        rm.textContent = '×';
+        rm.disabled = state.options.length <= 2;
+        rm.setAttribute('aria-label', t('removeOption'));
+        rm.onclick = () => {
+          if (state.options.length <= 2) return;
+          state.options.splice(idx, 1);
+          if (state.maxSelect > state.options.length) state.maxSelect = state.options.length;
+          saveState();
+          renderSetup();
+        };
+        row.append(rm);
+      }
+
       listEl.append(row);
-      if (idx === activeIndex) input.focus();
+      if (!isYn && idx === activeIndex) input.focus();
     });
 
-    el('addOption').disabled = state.options.length >= MAX_OPTIONS;
+    const addBtn = el('addOption');
+    addBtn.hidden = isYn;
+    addBtn.disabled = isYn || state.options.length >= MAX_OPTIONS;
   }
 
   // Create crisp minimalist SVG check/radio indicator
@@ -350,6 +384,9 @@
       ? t('progressTarget', { n: state.totalBallots, m: state.expected })
       : t('progressCount', { n: state.totalBallots });
 
+    el('editBeforeVote').hidden = state.totalBallots > 0;
+    el('endFromVote').hidden = state.totalBallots === 0;
+
     el('voteTopic').textContent = state.title.trim() || t('appTitle');
     const isMulti = state.mode === 'multi';
     if (!isMulti) {
@@ -363,33 +400,48 @@
     if (currentOrder.length !== state.options.length) buildVoterOrder();
 
     const container = el('ballotOptions');
-    container.textContent = '';
-    for (const origIdx of currentOrder) {
-      const selected = currentSelection.has(origIdx);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'ballot-option' + (selected ? ' is-selected' : '');
-      btn.setAttribute('aria-pressed', String(selected));
-      btn.append(createIndicatorSvg(isMulti, selected));
-      const label = document.createElement('span');
-      label.textContent = state.options[origIdx];
-      btn.append(label);
-      btn.onclick = () => {
-        if (!isMulti) {
-          currentSelection.clear();
-          currentSelection.add(origIdx);
-        } else if (currentSelection.has(origIdx)) {
-          currentSelection.delete(origIdx);
-        } else {
-          if (state.maxSelect > 0 && currentSelection.size >= state.maxSelect) {
-            showToast(t('ruleMultiMax', { max: state.maxSelect }));
-            return;
+    const orderKey = (isMulti ? 'm|' : 's|') + currentOrder.map(i => i + ':' + state.options[i]).join('\u0000');
+
+    if (container.dataset.orderKey === orderKey && container.children.length === currentOrder.length) {
+      for (let i = 0; i < currentOrder.length; i++) {
+        const origIdx = currentOrder[i];
+        const selected = currentSelection.has(origIdx);
+        const btn = container.children[i];
+        btn.classList.toggle('is-selected', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+        const oldSvg = btn.querySelector('svg.ballot-check');
+        if (oldSvg) oldSvg.replaceWith(createIndicatorSvg(isMulti, selected));
+      }
+    } else {
+      container.dataset.orderKey = orderKey;
+      container.textContent = '';
+      for (const origIdx of currentOrder) {
+        const selected = currentSelection.has(origIdx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ballot-option' + (selected ? ' is-selected' : '');
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.append(createIndicatorSvg(isMulti, selected));
+        const label = document.createElement('span');
+        label.textContent = state.options[origIdx];
+        btn.append(label);
+        btn.onclick = () => {
+          if (!isMulti) {
+            currentSelection.clear();
+            currentSelection.add(origIdx);
+          } else if (currentSelection.has(origIdx)) {
+            currentSelection.delete(origIdx);
+          } else {
+            if (state.maxSelect > 0 && currentSelection.size >= state.maxSelect) {
+              showToast(t('ruleMultiMax', { max: state.maxSelect }));
+              return;
+            }
+            currentSelection.add(origIdx);
           }
-          currentSelection.add(origIdx);
-        }
-        renderVote();
-      };
-      container.append(btn);
+          renderVote();
+        };
+        container.append(btn);
+      }
     }
 
     el('castBallot').disabled = currentSelection.size === 0;
@@ -509,11 +561,21 @@
   };
 
   function setMode(mode) {
-    state.mode = mode;
-    if (mode === 'yn') {
+    const prevMode = state.mode;
+    if (prevMode === mode) return;
+    if (prevMode !== 'yn' && mode === 'yn') {
+      customOptionsBackup = [...state.options];
       state.options = [t('ynYes'), t('ynNo'), t('ynAbstain')];
       state.maxSelect = 0;
-    } else if (mode === 'single') {
+    } else if (prevMode === 'yn' && mode !== 'yn') {
+      state.options = Array.isArray(customOptionsBackup) && customOptionsBackup.length >= 2
+        ? [...customOptionsBackup]
+        : ['', ''];
+    }
+    state.mode = mode;
+    if (mode === 'single') {
+      state.maxSelect = 0;
+    } else if (mode === 'multi' && state.maxSelect > state.options.length) {
       state.maxSelect = 0;
     }
     el('setupError').hidden = true;
@@ -563,7 +625,7 @@
   };
 
   el('addOption').onclick = () => {
-    if (state.options.length >= MAX_OPTIONS) return;
+    if (state.mode === 'yn' || state.options.length >= MAX_OPTIONS) return;
     state.options.push('');
     saveState();
     renderSetup();
@@ -576,6 +638,7 @@
     state.mode = 'single';
     state.maxSelect = 0;
     state.options = [t('exampleOpt1'), t('exampleOpt2'), t('exampleOpt3')];
+    customOptionsBackup = [...state.options];
     el('setupError').hidden = true;
     saveState();
     renderSetup();
@@ -605,12 +668,23 @@
     }
     el('setupError').hidden = true;
     state.options = cleaned;
+    if (state.mode !== 'multi' || state.maxSelect > cleaned.length) {
+      state.maxSelect = 0;
+    }
     state.counts = cleaned.map(() => 0);
     state.totalBallots = 0;
     state.revealedAt = '';
     state.phase = 'vote';
     currentSelection.clear();
     buildVoterOrder();
+    saveState();
+    renderAll();
+  };
+
+  el('editBeforeVote').onclick = () => {
+    if (state.totalBallots > 0) return;
+    currentSelection.clear();
+    state.phase = 'setup';
     saveState();
     renderAll();
   };
@@ -653,9 +727,7 @@
   };
 
   el('revealNow').onclick = () => {
-    const reachedTarget = state.expected > 0 && state.totalBallots >= state.expected;
-    if (reachedTarget) revealResults();
-    else askConfirm(t('confirmRevealTitle'), t('confirmRevealBody'), revealResults);
+    askConfirm(t('confirmRevealTitle'), t('confirmRevealBody'), revealResults);
   };
 
   // Clipboard helper
@@ -699,22 +771,100 @@
 
   el('copySummary').onclick = () => copyText(buildTextSummary(), t('toastCopied'));
 
+  // Wrap canvas text by measured width without horizontal squishing
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [''];
+    if (ctx.measureText(clean).width <= maxWidth) return [clean];
+
+    const lines = [];
+    let current = '';
+    const chars = Array.from(clean);
+
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const test = current + ch;
+      if (ctx.measureText(test).width <= maxWidth || current === '') {
+        current = test;
+      } else {
+        // Prefer breaking at last space for Latin/spaced scripts when available
+        const lastSpace = current.lastIndexOf(' ');
+        if (lastSpace > 0 && ch !== ' ') {
+          lines.push(current.slice(0, lastSpace).trimEnd());
+          current = current.slice(lastSpace + 1) + ch;
+        } else {
+          lines.push(current.trimEnd());
+          current = ch === ' ' ? '' : ch;
+        }
+        if (lines.length === maxLines - 1) {
+          // Remaining text goes into the last line with ellipsis if needed
+          let rest = (current + chars.slice(i + 1).join('')).trimStart();
+          if (ctx.measureText(rest).width > maxWidth) {
+            const restChars = Array.from(rest);
+            let fit = '';
+            for (const rc of restChars) {
+              if (ctx.measureText(fit + rc + '…').width <= maxWidth) fit += rc;
+              else break;
+            }
+            rest = fit.trimEnd() + '…';
+          }
+          lines.push(rest);
+          return lines;
+        }
+      }
+    }
+    if (current.trim()) lines.push(current.trimEnd());
+    return lines.length ? lines : [''];
+  }
+
   // Generate clean ballot-paper PNG result card on Canvas (zero external deps, zero fetch)
   function buildResultCardBlob() {
     return new Promise(resolve => {
       const { rows, maxCount, total } = getSortedResults();
       const width = 960;
       const pad = 64;
-      const rowHeight = 84;
-      const headerHeight = 180;
-      const footerHeight = 92;
-      const height = Math.max(460, headerHeight + rows.length * rowHeight + footerHeight);
+      const barW = width - pad * 2;
+      const isRtl = document.documentElement.dir === 'rtl';
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
-      canvas.height = height;
+      canvas.height = 600;
       const ctx = canvas.getContext('2d');
       if (!ctx) return resolve(null);
+
+      // Measure topic lines & row layouts before setting final canvas height
+      ctx.font = '700 34px system-ui, sans-serif';
+      const topicRaw = state.title.trim() || t('appTitle');
+      const topicLines = wrapCanvasText(ctx, topicRaw, barW, 2);
+      const topicLineHeight = 44;
+
+      const rowLayouts = rows.map(r => {
+        const isLeader = maxCount > 0 && r.count === maxCount;
+        const statText = t('votesCount', { n: r.count }) + ' · ' + r.pct + '%';
+        ctx.font = '700 24px system-ui, sans-serif';
+        const sw = Math.ceil(ctx.measureText(statText).width);
+        const labelMaxW = Math.max(180, barW - sw - 28);
+        ctx.font = (isLeader ? '700' : '600') + ' 26px system-ui, sans-serif';
+        const labelLines = wrapCanvasText(ctx, r.label, labelMaxW, 2);
+        const labelLineH = 34;
+        const blockH = labelLines.length * labelLineH + 14 + 18 + 26;
+        return { r, isLeader, statText, sw, labelLines, labelLineH, blockH };
+      });
+
+      const topY = 92;
+      const topicStartY = 144;
+      const dividerY = topicStartY + (topicLines.length - 1) * topicLineHeight + 28;
+      const rowsStartY = dividerY + 46;
+      const rowsTotalH = rowLayouts.reduce((sum, item) => sum + item.blockH, 0);
+      const footerSpace = 86;
+      const height = Math.max(460, rowsStartY + rowsTotalH + footerSpace);
+
+      canvas.height = height;
+      ctx.direction = isRtl ? 'rtl' : 'ltr';
+      const startX = isRtl ? width - pad : pad;
+      const endX = isRtl ? pad : width - pad;
+      const alignStart = isRtl ? 'right' : 'left';
+      const alignEnd = isRtl ? 'left' : 'right';
 
       // Warm paper background
       ctx.fillStyle = '#f5f3ee';
@@ -733,45 +883,49 @@
       // Eyebrow & total
       ctx.fillStyle = '#2e4a6b';
       ctx.font = '700 22px system-ui, sans-serif';
-      ctx.fillText(t('resultsHeading').toUpperCase(), pad, 92);
+      ctx.textAlign = alignStart;
+      ctx.fillText(t('resultsHeading').toUpperCase(), startX, topY);
 
       const totalStr = t('totalBallots', { n: total });
       ctx.fillStyle = '#5f5d57';
       ctx.font = '600 22px system-ui, sans-serif';
-      const tw = ctx.measureText(totalStr).width;
-      ctx.fillText(totalStr, width - pad - tw, 92);
+      ctx.textAlign = alignEnd;
+      ctx.fillText(totalStr, endX, topY);
 
-      // Topic title
+      // Topic title (wrapped, never squished)
       ctx.fillStyle = '#232321';
       ctx.font = '700 34px system-ui, sans-serif';
-      const topic = (state.title.trim() || t('appTitle')).slice(0, 56);
-      ctx.fillText(topic, pad, 146, width - pad * 2);
+      ctx.textAlign = alignStart;
+      topicLines.forEach((line, idx) => {
+        ctx.fillText(line, startX, topicStartY + idx * topicLineHeight);
+      });
 
       // Divider
       ctx.strokeStyle = '#e8e4dc';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(pad, 170);
-      ctx.lineTo(width - pad, 170);
+      ctx.moveTo(pad, dividerY);
+      ctx.lineTo(width - pad, dividerY);
       ctx.stroke();
 
       // Result bars
-      let y = 216;
-      const barW = width - pad * 2;
-      for (const r of rows) {
-        const isLeader = maxCount > 0 && r.count === maxCount;
+      let y = rowsStartY;
+      for (const item of rowLayouts) {
+        const { r, isLeader, statText, labelLines, labelLineH, blockH } = item;
         ctx.fillStyle = isLeader ? '#2e4a6b' : '#232321';
         ctx.font = (isLeader ? '700' : '600') + ' 26px system-ui, sans-serif';
-        ctx.fillText(r.label.slice(0, 42), pad, y, barW - 210);
+        ctx.textAlign = alignStart;
+        labelLines.forEach((line, idx) => {
+          ctx.fillText(line, startX, y + idx * labelLineH);
+        });
 
-        const statText = t('votesCount', { n: r.count }) + ' · ' + r.pct + '%';
         ctx.fillStyle = isLeader ? '#2e4a6b' : '#5f5d57';
         ctx.font = '700 24px system-ui, sans-serif';
-        const sw = ctx.measureText(statText).width;
-        ctx.fillText(statText, width - pad - sw, y);
+        ctx.textAlign = alignEnd;
+        ctx.fillText(statText, endX, y);
 
         // Bar track
-        const barY = y + 16;
+        const barY = y + (labelLines.length - 1) * labelLineH + 16;
         ctx.fillStyle = '#f0ede6';
         ctx.beginPath();
         ctx.roundRect ? ctx.roundRect(pad, barY, barW, 18, 9) : ctx.rect(pad, barY, barW, 18);
@@ -780,19 +934,27 @@
         // Bar fill
         const fillW = Math.max(r.pct > 0 ? 18 : 0, Math.round((barW * r.pct) / 100));
         if (fillW > 0) {
+          const fillX = isRtl ? pad + barW - fillW : pad;
           ctx.fillStyle = isLeader ? '#2e4a6b' : '#9aa7b4';
           ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(pad, barY, fillW, 18, 9) : ctx.rect(pad, barY, fillW, 18);
+          ctx.roundRect ? ctx.roundRect(fillX, barY, fillW, 18, 9) : ctx.rect(fillX, barY, fillW, 18);
           ctx.fill();
         }
-        y += rowHeight;
+        y += blockH;
       }
 
-      // Footer
+      // Footer (left: tally footer + date, right: subtle product signature)
+      const footerY = height - 56;
       ctx.fillStyle = '#827f77';
       ctx.font = '500 20px system-ui, sans-serif';
+      ctx.textAlign = alignStart;
       const datePart = state.revealedAt ? ' · ' + state.revealedAt : '';
-      ctx.fillText(t('cardFooter') + datePart, pad, height - 56);
+      ctx.fillText(t('cardFooter') + datePart, startX, footerY);
+
+      ctx.fillStyle = '#a39f95';
+      ctx.font = '500 18px system-ui, sans-serif';
+      ctx.textAlign = alignEnd;
+      ctx.fillText('Secret Ballot · Pass & Vote', endX, footerY);
 
       canvas.toBlob(blob => resolve(blob), 'image/png');
     });
@@ -835,9 +997,20 @@
     renderAll();
   };
 
+  el('editAndRevote').onclick = () => {
+    state.counts = state.options.map(() => 0);
+    state.totalBallots = 0;
+    state.revealedAt = '';
+    state.phase = 'setup';
+    currentSelection.clear();
+    saveState();
+    renderAll();
+  };
+
   el('newPoll').onclick = () => {
     askConfirm(t('confirmNewTitle'), t('confirmNewBody'), () => {
       state = defaultState();
+      customOptionsBackup = null;
       currentSelection.clear();
       saveState();
       renderAll();
@@ -891,6 +1064,7 @@
     }
   });
 
+  currentLang = choice || detectLanguage(navigator.languages, navigator.language);
   applyHashPrefill();
   translate();
 })();

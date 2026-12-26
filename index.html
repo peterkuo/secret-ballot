@@ -78,21 +78,25 @@
         <button id="addOption" type="button" class="ghost-btn" data-text="addOption">+ Add option</button>
       </div>
 
-      <div class="inline-setting">
-        <span class="field-label" data-text="expectedLabel">Expected voters (optional)</span>
-        <div class="stepper">
-          <button id="expectedUnlimited" type="button" class="chip-btn is-active" data-text="unlimited">No limit</button>
-          <button id="expectedMinus" type="button" class="step-btn" aria-label="Decrease">−</button>
-          <span id="expectedValue" class="step-value" dir="ltr">—</span>
-          <button id="expectedPlus" type="button" class="step-btn" aria-label="Increase">+</button>
+      <details id="expectedDetails" class="collapsible-setting">
+        <summary class="collapsible-summary">
+          <span class="field-label" data-text="expectedLabel">Expected voters (optional)</span>
+          <span id="expectedSummaryValue" class="summary-pill" dir="auto"></span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="stepper">
+            <button id="expectedUnlimited" type="button" class="chip-btn is-active" data-text="unlimited">No limit</button>
+            <button id="expectedMinus" type="button" class="step-btn" aria-label="Decrease">−</button>
+            <span id="expectedValue" class="step-value" dir="ltr">—</span>
+            <button id="expectedPlus" type="button" class="step-btn" aria-label="Increase">+</button>
+          </div>
         </div>
-      </div>
+      </details>
 
       <p id="setupError" class="inline-error" role="alert" hidden></p>
 
       <div class="primary-stack">
         <button id="startVote" type="button" class="primary-btn" data-text="startVote">Start secret ballot</button>
-        <button id="copySetupLink" type="button" class="subtle-link-btn" data-text="copySetupLink">Copy topic link</button>
       </div>
     </section>
 
@@ -100,7 +104,10 @@
     <section id="viewVote" class="card-panel" hidden aria-labelledby="voteTopic">
       <div class="status-bar">
         <span id="voteProgress" class="progress-pill" dir="auto"></span>
-        <button id="endFromVote" type="button" class="danger-text-btn" data-text="endAndReveal">End &amp; reveal</button>
+        <div class="status-actions">
+          <button id="editBeforeVote" type="button" class="text-btn" data-text="editTopic" hidden>← Edit topic</button>
+          <button id="endFromVote" type="button" class="danger-text-btn" data-text="endAndReveal">End &amp; reveal</button>
+        </div>
       </div>
 
       <div class="ballot-head">
@@ -155,13 +162,16 @@
       </div>
 
       <div class="result-footer-actions">
-        <button id="revoteSame" type="button" class="ghost-btn" data-text="revoteSame">Vote again with same topic</button>
+        <div class="revote-row">
+          <button id="revoteSame" type="button" class="ghost-btn" data-text="revoteSame">Vote again with same topic</button>
+          <button id="editAndRevote" type="button" class="ghost-btn" data-text="editAndRevote">Edit options &amp; vote again</button>
+        </div>
         <button id="newPoll" type="button" class="danger-text-btn" data-text="newPoll">Start a new ballot</button>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <!-- Confirmation Dialog -->
   <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
@@ -190,6 +200,9 @@
         <input id="prefHaptics" type="checkbox">
         <span data-text="prefHaptics">Subtle vibration when casting a ballot</span>
       </label>
+      <div class="pref-actions">
+        <button id="copySetupLink" type="button" class="ghost-btn" data-text="copySetupLink">Copy topic link</button>
+      </div>
     </div>
 
     <div class="guide-sections">

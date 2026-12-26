@@ -107,7 +107,9 @@ const messages = {
     "moreApps": "View other apps by TaiOne ↗",
     "errorNotice": "Something went wrong.",
     "errorReset": "Reset and reload",
-    "cardFooter": "Secret Ballot · Anonymous Tally"
+    "cardFooter": "Secret Ballot · Anonymous Tally",
+    "editTopic": "← Edit topic",
+    "editAndRevote": "Edit options & vote again"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -215,7 +217,9 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他應用程式 ↗",
     "errorNotice": "發生未預期的錯誤。",
     "errorReset": "重設並重新載入",
-    "cardFooter": "匿名投票 · 無記名計票"
+    "cardFooter": "匿名投票 · 無記名計票",
+    "editTopic": "← 修改題目",
+    "editAndRevote": "修改選項再投一次"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -323,7 +327,9 @@ const messages = {
     "moreApps": "查看 TaiOne 的其他应用 ↗",
     "errorNotice": "发生了意外错误。",
     "errorReset": "重置并重新加载",
-    "cardFooter": "匿名投票 · 无记名计票"
+    "cardFooter": "匿名投票 · 无记名计票",
+    "editTopic": "← 修改题目",
+    "editAndRevote": "修改选项再投一次"
   },
   "ja": {
     "name": "日本語",
@@ -431,7 +437,9 @@ const messages = {
     "moreApps": "TaiOne の他のアプリを見る ↗",
     "errorNotice": "予期しないエラーが発生しました。",
     "errorReset": "リセットして再読み込み",
-    "cardFooter": "無記名投票 · 匿名集計"
+    "cardFooter": "無記名投票 · 匿名集計",
+    "editTopic": "← 議題を編集",
+    "editAndRevote": "選択肢を編集して再投票"
   },
   "ko": {
     "name": "한국어",
@@ -539,7 +547,9 @@ const messages = {
     "moreApps": "TaiOne의 다른 앱 보기 ↗",
     "errorNotice": "문제가 발생했습니다.",
     "errorReset": "초기화 후 새로고침",
-    "cardFooter": "비밀투표 · 익명 집계"
+    "cardFooter": "비밀투표 · 익명 집계",
+    "editTopic": "← 주제 수정",
+    "editAndRevote": "선택지 수정 후 다시 투표"
   },
   "es": {
     "name": "Español",
@@ -647,7 +657,9 @@ const messages = {
     "moreApps": "Ver otras apps de TaiOne ↗",
     "errorNotice": "Algo salió mal.",
     "errorReset": "Restablecer y recargar",
-    "cardFooter": "Voto Secreto · Recuento Anónimo"
+    "cardFooter": "Voto Secreto · Recuento Anónimo",
+    "editTopic": "← Editar tema",
+    "editAndRevote": "Editar opciones y volver a votar"
   },
   "pt": {
     "name": "Português",
@@ -755,7 +767,9 @@ const messages = {
     "moreApps": "Ver outros apps de TaiOne ↗",
     "errorNotice": "Algo deu errado.",
     "errorReset": "Redefinir e recarregar",
-    "cardFooter": "Voto Secreto · Apuração Anônima"
+    "cardFooter": "Voto Secreto · Apuração Anônima",
+    "editTopic": "← Editar tema",
+    "editAndRevote": "Editar opções e votar novamente"
   },
   "fr": {
     "name": "Français",
@@ -863,7 +877,9 @@ const messages = {
     "moreApps": "Voir d’autres apps de TaiOne ↗",
     "errorNotice": "Une erreur est survenue.",
     "errorReset": "Réinitialiser et recharger",
-    "cardFooter": "Vote Secret · Dépouillement Anonyme"
+    "cardFooter": "Vote Secret · Dépouillement Anonyme",
+    "editTopic": "← Modifier le sujet",
+    "editAndRevote": "Modifier les choix et revoter"
   },
   "de": {
     "name": "Deutsch",
@@ -971,7 +987,9 @@ const messages = {
     "moreApps": "Weitere Apps von TaiOne ansehen ↗",
     "errorNotice": "Ein Fehler ist aufgetreten.",
     "errorReset": "Zurücksetzen & neu laden",
-    "cardFooter": "Geheime Wahl · Anonyme Auszählung"
+    "cardFooter": "Geheime Wahl · Anonyme Auszählung",
+    "editTopic": "← Thema bearbeiten",
+    "editAndRevote": "Optionen ändern & neu abstimmen"
   },
   "it": {
     "name": "Italiano",
@@ -1079,7 +1097,9 @@ const messages = {
     "moreApps": "Vedi altre app di TaiOne ↗",
     "errorNotice": "Qualcosa è andato storto.",
     "errorReset": "Ripristina e ricarica",
-    "cardFooter": "Voto Segreto · Scrutinio Anonimo"
+    "cardFooter": "Voto Segreto · Scrutinio Anonimo",
+    "editTopic": "← Modifica argomento",
+    "editAndRevote": "Modifica opzioni e rivotare"
   },
   "ru": {
     "name": "Русский",
@@ -1187,7 +1207,9 @@ const messages = {
     "moreApps": "Другие приложения TaiOne ↗",
     "errorNotice": "Произошла ошибка.",
     "errorReset": "Сбросить и обновить",
-    "cardFooter": "Тайное голосование · Анонимный подсчёт"
+    "cardFooter": "Тайное голосование · Анонимный подсчёт",
+    "editTopic": "← Изменить тему",
+    "editAndRevote": "Изменить варианты и переголосовать"
   },
   "tr": {
     "name": "Türkçe",
@@ -1295,7 +1317,9 @@ const messages = {
     "moreApps": "TaiOne’ın diğer uygulamaları ↗",
     "errorNotice": "Bir sorun oluştu.",
     "errorReset": "Sıfırla ve yenile",
-    "cardFooter": "Gizli Oylama · Anonim Sayım"
+    "cardFooter": "Gizli Oylama · Anonim Sayım",
+    "editTopic": "← Konuyu düzenle",
+    "editAndRevote": "Seçenekleri düzenle ve tekrar oyla"
   },
   "ar": {
     "name": "العربية",
@@ -1403,7 +1427,9 @@ const messages = {
     "moreApps": "عرض تطبيقات TaiOne الأخرى ↗",
     "errorNotice": "حدث خطأ غير متوقع.",
     "errorReset": "إعادة تعيين وتحديث",
-    "cardFooter": "تصويت سري · فرز مجهول"
+    "cardFooter": "تصويت سري · فرز مجهول",
+    "editTopic": "تعديل الموضوع →",
+    "editAndRevote": "تعديل الخيارات وإعادة التصويت"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1511,7 +1537,9 @@ const messages = {
     "moreApps": "TaiOne के अन्य ऐप देखें ↗",
     "errorNotice": "कुछ गलत हो गया।",
     "errorReset": "रीसेट और रीलोड करें",
-    "cardFooter": "गुप्त मतदान · अनाम गणना"
+    "cardFooter": "गुप्त मतदान · अनाम गणना",
+    "editTopic": "← विषय बदलें",
+    "editAndRevote": "विकल्प बदलकर फिर वोट करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1619,7 +1647,9 @@ const messages = {
     "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
     "errorNotice": "কিছু ভুল হয়েছে।",
     "errorReset": "রিসেট ও রিলোড করুন",
-    "cardFooter": "গোপন ভোট · অজ্ঞাত গণনা"
+    "cardFooter": "গোপন ভোট · অজ্ঞাত গণনা",
+    "editTopic": "← বিষয় সম্পাদনা",
+    "editAndRevote": "বিকল্প বদলে আবার ভোট দিন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1727,7 +1757,9 @@ const messages = {
     "moreApps": "Lihat aplikasi lain dari TaiOne ↗",
     "errorNotice": "Terjadi kesalahan.",
     "errorReset": "Atur ulang & muat ulang",
-    "cardFooter": "Suara Rahasia · Hitung Anonim"
+    "cardFooter": "Suara Rahasia · Hitung Anonim",
+    "editTopic": "← Edit topik",
+    "editAndRevote": "Edit pilihan & voting lagi"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1835,7 +1867,9 @@ const messages = {
     "moreApps": "Xem ứng dụng khác của TaiOne ↗",
     "errorNotice": "Đã xảy ra lỗi.",
     "errorReset": "Đặt lại và tải lại",
-    "cardFooter": "Bỏ Phiếu Kín · Kiểm Phiếu Ẩn Danh"
+    "cardFooter": "Bỏ Phiếu Kín · Kiểm Phiếu Ẩn Danh",
+    "editTopic": "← Sửa chủ đề",
+    "editAndRevote": "Sửa lựa chọn & bỏ phiếu lại"
   },
   "th": {
     "name": "ไทย",
@@ -1943,7 +1977,9 @@ const messages = {
     "moreApps": "ดูแอปอื่นของ TaiOne ↗",
     "errorNotice": "เกิดข้อผิดพลาดที่ไม่คาดคิด",
     "errorReset": "รีเซ็ตและโหลดใหม่",
-    "cardFooter": "ลงคะแนนลับ · นับคะแนนไม่ระบุตัวตน"
+    "cardFooter": "ลงคะแนนลับ · นับคะแนนไม่ระบุตัวตน",
+    "editTopic": "← แก้ไขหัวข้อ",
+    "editAndRevote": "แก้ไขตัวเลือกแล้วโหวตอีกครั้ง"
   }
 };
 

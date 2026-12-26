@@ -68,3 +68,15 @@ node tools/preview.mjs
 - **正式網址 / Pages**：[https://peterkuo.github.io/secret-ballot/](https://peterkuo.github.io/secret-ballot/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `b5cc776ca2bd0c6865e46bad9680f330a99af1f4`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 審查修繕紀錄（2026-12-26，`v002`）
+- 依 `docs/REVIEW.md`（原評分 78）完成 Top 3 高槓桿升級與關鍵 Bug 修繕，並重建 `offline.html`：
+  1. **建局與重投容錯 & 80/20 減法**：將主頁易誤導為遠端投票的 `#copySetupLink` 移入「？」對話框；將 `#expected` 預計人數改為預設收合的一行摘要列（`<details id="expectedDetails">`）以優化手機首屏；`#viewVote` 於零票時提供 `#editBeforeVote`（← 修改題目）退回編輯保留內容；`#viewResults` 補上 `#editAndRevote`（修改選項再投一次）支援平票第二輪決勝。
+  2. **狀態機 Bug 與無障礙修復**：切換 `Yes / No / Abstain` 前自動備份自訂選項、切回時無痛還原，並於 `yn` 模式鎖定選項編輯與隱藏新增／刪除鍵；`startVote()` 清理空白選項後自動校正 `maxSelect`；`applyHashPrefill()` 改為不覆蓋既有草稿且支援 `#mode=yn` 自動補選項；`renderVote()` 改為就地更新 DOM 保留鍵盤焦點。
+  3. **交接防偷看、Top Layer Toast 與 Canvas 圖卡升級**：`#viewHandoff` 達標開票仍保留二次確認防最後一人誤按偷看；`#toast` 改為 `popover="manual"`（R098）避免被 `<dialog>` 遮蔽；`buildResultCardBlob()` 改為動態斷行＋省略號（禁止水平壓扁文字）、動態量測票數寬度防碰撞、支援 RTL 排版，並於頁尾加上淡雅品牌識別。
+  4. **18 語系同步**：補齊全部 18 語系 `editTopic` 與 `editAndRevote` 鍵值。
+- **驗收結果（`v002`）**：
+  - `node tools/offline.mjs`：重建完成。
+  - `node --test tools/verify.mjs`：19/19 PASS。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs secret-ballot`：0 error(s), 0 warn(s)。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs secret-ballot`：5/5 gates PASS。
